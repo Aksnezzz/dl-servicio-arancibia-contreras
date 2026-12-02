@@ -1,0 +1,81 @@
+# Integración continua: lint -> pruebas de la API -> calidad del modelo -> imagen Docker.
+# Cada etapa depende de la anterior: si una falla, las siguientes no se ejecutan y la imagen no se construye.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: 1. Lint (ruff)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.11.13
+      - run: ruff check .
+
+  test-api:
+    name: 2. Pruebas de la API (pytest)
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest tests/test_api.py -v
+
+  model-quality:
+    name: 3. Calidad del modelo (umbral 0,87)
+    needs: test-api
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest tests/test_model_quality.py -v -s
+
+  docker:
+    name: 4. Build y prueba de humo de la imagen Docker
+    needs: model-quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: clasificador-prendas:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Levantar el contenedor y llamar a /health y /predict
+        run: |
+          docker run -d --name svc -p 8000:8000 --memory=4g --cpus=2 clasificador-prendas:${{ github.sha }}
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+          python3 -c "import numpy as np; from PIL import Image; d=np.load('tests/data/val_subset_500.npz'); Image.fromarray(255-d['x'][0]).resize((600,600)).save('p.jpg')" \
+            || (pip install -q numpy pillow && python3 -c "import numpy as np; from PIL import Image; d=np.load('tests/data/val_subset_500.npz'); Image.fromarray(255-d['x'][0]).resize((600,600)).save('p.jpg')")
+          curl -sf -F "file=@p.jpg;type=image/jpeg" localhost:8000/predict
+          echo
+          docker logs svc
+          docker image ls clasificador-prendas --format "Tamaño de la imagen: {{.Size}}"

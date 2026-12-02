@@ -1,0 +1,7 @@
+# Dependencias del servicio de inferencia (imagen Docker): sin PyTorch.
+onnxruntime==1.20.1
+numpy==2.2.6
+pillow==11.3.0
+fastapi==0.115.12
+uvicorn==0.34.3
+python-multipart==0.0.20

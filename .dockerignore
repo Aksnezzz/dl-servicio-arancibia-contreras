@@ -1,0 +1,5 @@
+*
+!app/
+!model/model_int8.onnx
+!requirements-serve.txt
+**/__pycache__

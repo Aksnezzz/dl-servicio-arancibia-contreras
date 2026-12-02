@@ -1,0 +1,60 @@
+{
+  "local_docker_4g_2cpu": {
+    "url": "http://localhost:8000",
+    "tag": "local_docker_4g_2cpu",
+    "fecha": "2026-12-02 17:38",
+    "foto_mb_promedio": 1.13,
+    "modelo": "model_int8.onnx",
+    "version_modelo": "364e069d356e",
+    "resultados": [
+      {
+        "concurrencia": 1,
+        "peticiones": 300,
+        "latencia_cliente_ms": {
+          "p50": 30.34,
+          "p95": 65.24,
+          "p99": 76.33,
+          "max": 83.34
+        },
+        "tiempo_servidor_ms": {
+          "p50": 12.5,
+          "p95": 14.18
+        },
+        "throughput_pet_s": 26.3,
+        "exactitud_flujo_completo": 0.8233
+      },
+      {
+        "concurrencia": 4,
+        "peticiones": 300,
+        "latencia_cliente_ms": {
+          "p50": 37.41,
+          "p95": 74.15,
+          "p99": 82.08,
+          "max": 103.96
+        },
+        "tiempo_servidor_ms": {
+          "p50": 15.73,
+          "p95": 21.37
+        },
+        "throughput_pet_s": 88.5,
+        "exactitud_flujo_completo": 0.8233
+      },
+      {
+        "concurrencia": 8,
+        "peticiones": 300,
+        "latencia_cliente_ms": {
+          "p50": 82.54,
+          "p95": 125.41,
+          "p99": 163.49,
+          "max": 183.82
+        },
+        "tiempo_servidor_ms": {
+          "p50": 29.81,
+          "p95": 60.82
+        },
+        "throughput_pet_s": 92.1,
+        "exactitud_flujo_completo": 0.8233
+      }
+    ]
+  }
+}

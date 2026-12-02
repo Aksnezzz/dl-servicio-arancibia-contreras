@@ -3,9 +3,77 @@
 Servicio de inferencia de Deep Learning para clasificar prendas de vestir (Caso A – Visión).
 Asignatura Machine Learning (TIEL26). Equipo: **Francisco Arancibia** y **Benjamín Contreras**.
 
-> Estado: **Hito 1 (avance parcial)**: baseline entrenado, exportado a ONNX, cuantizado a INT8 y medido
-> dentro de un contenedor limitado a 4 GB de RAM y 2 CPU. La API FastAPI, el Dockerfile y el workflow de
-> GitHub Actions se agregan en la semana 2 (ver plan de acción).
+[![CI](https://github.com/Aksnezzz/dl-servicio-arancibia-contreras/actions/workflows/ci.yml/badge.svg)](https://github.com/Aksnezzz/dl-servicio-arancibia-contreras/actions/workflows/ci.yml)
+
+> Estado: **Hito 2**. Modelo MobileNetV2 optimizado (ONNX INT8) servido con FastAPI en Docker, con pipeline
+> de integración continua (lint → pruebas de la API → calidad del modelo → imagen Docker) y despliegue
+> local o en EC2 (AWS Academy Learner Lab).
+
+## Inicio rápido (servicio local con Docker, ~2 min)
+
+```bash
+git clone https://github.com/Aksnezzz/dl-servicio-arancibia-contreras.git
+cd dl-servicio-arancibia-contreras
+docker build -t clasificador-prendas .
+docker run -d --name servicio -p 8000:8000 --memory=4g --cpus=2 clasificador-prendas
+
+curl localhost:8000/health
+curl -F "file=@mi_foto.jpg" localhost:8000/predict
+docker logs -f servicio          # una línea por petición con su tiempo de respuesta
+```
+
+Documentación interactiva de la API: <http://localhost:8000/docs>.
+
+### API
+
+| Endpoint | Método | Entrada | Respuesta |
+|---|---|---|---|
+| `/health` | GET | — | estado, modelo, versión (hash SHA-256), tiempo de carga |
+| `/predict` | POST | `file`: JPEG o PNG, máx. 2 MB (multipart) | clase, probabilidad, top-3 y tiempos por etapa |
+
+Errores: `413` archivo > 2 MB · `415` no es JPEG/PNG · `400` imagen dañada · `422` falta el archivo.
+Cada respuesta trae la cabecera `X-Process-Time-ms`.
+
+### Despliegue en la nube (AWS Academy Learner Lab)
+
+1. Iniciar el Learner Lab y copiar las credenciales de *AWS Details → AWS CLI* a `~/.aws/credentials`
+   (**nunca** al repositorio; expiran con la sesión de 4 h).
+2. `bash deploy/desplegar_ec2.sh` → crea un Security Group con **solo el puerto 8000 abierto a la IP de quien
+   lo ejecuta** (sin SSH) y una instancia **t3.medium (2 vCPU, 4 GB)**, el hardware del cliente. El script
+   `deploy/user-data.sh` instala Docker, clona el repositorio, construye la imagen y levanta el servicio.
+3. Al terminar: `bash deploy/terminar_ec2.sh`.
+
+Si la sesión expira, basta repetir el paso 1 y el 2: el servicio queda arriba desde cero en pocos minutos.
+
+### Integración continua (`.github/workflows/ci.yml`)
+
+En cada push y pull request, en cadena (si una etapa falla, las siguientes no corren):
+
+1. **Lint** con ruff.
+2. **Pruebas de la API** (`tests/test_api.py`): `/health`, `/predict` con JPEG y PNG, clase correcta, y rechazo
+   de archivos grandes, no imagen, GIF, dañados o ausentes.
+3. **Calidad del modelo** (`tests/test_model_quality.py`): validación de los datos (forma, tipo, 10 clases),
+   el ONNX carga y entrega 10 salidas, y la **exactitud en 500 imágenes de validación ≥ 0,87**.
+4. **Imagen Docker**: build y prueba de humo (levanta el contenedor y llama a `/health` y `/predict`).
+
+## Resultados del servicio (Docker `--memory=4g --cpus=2`, vía HTTP)
+
+Cliente `scripts/benchmark_http.py`: fotos JPEG de 3000×3000 (~1,1 MB), 300 peticiones tras 20 de calentamiento.
+Detalle en `reports/benchmark_http.json` y `reports/servicio.json`.
+
+| Métrica | Valor | Criterio |
+|---|---|---|
+| Latencia p50 / p95 / p99, 1 cliente | 30 / 65 / 76 ms | CA3: p95 < 200 ms ✔ |
+| Latencia p95 con 4 / 8 clientes | 74 / 125 ms | — |
+| Throughput con 1 / 4 / 8 clientes | 26 / 89 / 92 pet/s | — |
+| RAM del contenedor (reposo / máx. bajo carga) | 57 / 91 MB | CA4: ≤ 1 GB ✔ |
+| `docker run` → `/health` 200 | 1,6 s | CA5: < 10 s ✔ |
+| Tamaño de la imagen Docker | 493 MB | R7: < 600 MB ✔ |
+
+**Ajuste de hilos de ONNX Runtime.** Con la configuración por defecto, ONNX Runtime crea un hilo por núcleo del
+*host* (16) y los deja en espera activa; dentro de un contenedor limitado a 2 CPU eso agota la cuota y Linux
+frena el proceso. Fijar 1 hilo y desactivar el *spinning* (`app/main.py`) bajó la latencia p50 de **99 a 30 ms**
+y subió el throughput con 8 clientes de **24 a 92 pet/s**.
 
 ## Problema
 
@@ -97,7 +165,16 @@ reports/                     # métricas en JSON y figuras
 model/model_int8.onnx        # artefacto optimizado (2,6 MB)
 ```
 
-Pendiente para la semana 2: `app/main.py` (FastAPI `/health`, `/predict`), `tests/`, `Dockerfile` y `.github/workflows/ci.yml`.
+```
+.github/workflows/ci.yml     # lint + pruebas + calidad del modelo + build Docker
+app/main.py                  # API FastAPI: /health, /predict, log de tiempos
+deploy/                      # user-data y scripts para EC2 (Learner Lab)
+scripts/benchmark_http.py    # latencia p50/p95/p99 y throughput del servicio vía HTTP
+tests/test_api.py            # pruebas unitarias de la API
+tests/test_model_quality.py  # datos + modelo: falla si la exactitud < 0,87
+Dockerfile                   # imagen de inferencia (python:3.12-slim, sin PyTorch, usuario no root)
+requirements-serve.txt       # dependencias del servicio · requirements-dev.txt: + pytest, httpx, ruff
+```
 
 ## Uso de IA generativa
 
