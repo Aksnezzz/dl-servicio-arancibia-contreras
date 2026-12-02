@@ -1,0 +1,55 @@
+{
+  "descripcion": "Variantes de cuantizacion estatica INT8 (QDQ, por canal, calibracion MinMax con 300 imagenes de entrenamiento) del mismo model_fp32.onnx. CPU con VNNI: Intel i7-11800H (AVX-512 VNNI). CPU sin VNNI: QEMU -cpu Haswell (AVX2), equivalente a los runners de GitHub Actions. Latencia: solo inferencia de 1 imagen, 1 hilo, Docker --cpus=2.",
+  "fp32": {
+    "val_5000": 0.9268,
+    "prueba_10000": 0.9179,
+    "ci500": 0.918,
+    "latencia_p50_ms": 1.64,
+    "mb": 8.92
+  },
+  "variantes": {
+    "s8 (U8S8, original)": {
+      "val_5000": 0.9166,
+      "prueba_10000": 0.9034,
+      "ci500_con_vnni": 0.912,
+      "ci500_sin_vnni": 0.878,
+      "latencia_p50_ms": 0.73,
+      "mb": 2.61
+    },
+    "s8 reduce_range (pesos 7 bits)": {
+      "val_5000": 0.9102,
+      "prueba_10000": 0.8995,
+      "ci500_con_vnni": 0.902,
+      "ci500_sin_vnni": 0.902,
+      "mb": 2.61
+    },
+    "u8u8": {
+      "val_5000": 0.9166,
+      "prueba_10000": 0.9034,
+      "ci500_con_vnni": 0.912,
+      "ci500_sin_vnni": 0.912,
+      "latencia_p50_ms": 1.15,
+      "mb": 2.61
+    },
+    "s8 reduce_range + 1a conv y Gemm en FP32": {
+      "val_5000": 0.918,
+      "prueba_10000": 0.9055,
+      "ci500_con_vnni": 0.912,
+      "ci500_sin_vnni": 0.912,
+      "mb": 2.65
+    },
+    "u8u8 + 1a conv y Gemm en FP32 (ELEGIDA)": {
+      "val_5000": 0.9214,
+      "prueba_10000": 0.913,
+      "ci500_con_vnni": 0.92,
+      "ci500_sin_vnni": 0.92,
+      "latencia_p50_ms": 1.16,
+      "mb": 2.65
+    }
+  },
+  "modelo_anterior": {
+    "nota": "Primer entrenamiento (torch distinto), U8S8 por canal",
+    "ci500_con_vnni": 0.92,
+    "ci500_sin_vnni_github_actions": 0.86
+  }
+}

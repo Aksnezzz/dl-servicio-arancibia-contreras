@@ -1,5 +1,5 @@
 """Exporta el baseline a ONNX (FP32) y genera una version cuantizada INT8
-(cuantizacion estatica post-entrenamiento, formato QDQ, por canal, calibrada con
+(cuantizacion estatica post-entrenamiento, formato QDQ, U8U8 por canal, primera conv y capa final en FP32, calibrada con
 300 imagenes del subconjunto de entrenamiento).
 
 Salidas: model/model_fp32.onnx, model/model_int8.onnx
@@ -7,6 +7,7 @@ Salidas: model/model_fp32.onnx, model/model_int8.onnx
 import sys
 from pathlib import Path
 
+import onnx
 import torch
 import torchvision
 from onnxruntime.quantization import CalibrationDataReader, QuantFormat, QuantType, quantize_static
@@ -46,9 +47,18 @@ def main():
                       dynamic_axes={"input": {0: "batch"}, "logits": {0: "batch"}},
                       opset_version=17, dynamo=False)
     quant_pre_process(str(fp32), str(pre))
+    # Pesos uint8 (U8U8) en vez de int8 (U8S8). En CPUs x86 sin VNNI (solo AVX2: runners de GitHub
+    # Actions, varias instancias EC2) el kernel U8S8 de ONNX Runtime suma pares de productos en enteros
+    # de 16 bits y satura: el mismo modelo daba 0,92 en una CPU con VNNI y 0,86 sin VNNI (reproducido
+    # con QEMU -cpu Haswell). U8U8 no satura. Además la primera convolución y la capa final quedan en
+    # FP32 (son las más sensibles). Resultado: 0,92 en el subconjunto de CI en ambas CPUs, ~1,2 ms.
+    # Comparación de variantes en reports/cuantizacion.json.
+    m = onnx.load(str(pre))
+    convs = [n.name for n in m.graph.node if n.op_type == "Conv"]
+    excluir = [convs[0]] + [n.name for n in m.graph.node if n.op_type in ("Gemm", "MatMul")]
     quantize_static(str(pre), str(int8), FashionCalib(), quant_format=QuantFormat.QDQ,
-                    activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8,
-                    per_channel=True)
+                    activation_type=QuantType.QUInt8, weight_type=QuantType.QUInt8,
+                    per_channel=True, nodes_to_exclude=excluir)
     pre.unlink(missing_ok=True)
     for p in (fp32, int8):
         print(f"{p.name}: {p.stat().st_size / 1e6:.2f} MB")
