@@ -2,58 +2,58 @@
   "local_docker_4g_2cpu": {
     "url": "http://localhost:8000",
     "tag": "local_docker_4g_2cpu",
-    "fecha": "2026-12-02 17:38",
+    "fecha": "2026-12-02 20:14",
     "foto_mb_promedio": 1.13,
     "modelo": "model_int8.onnx",
-    "version_modelo": "364e069d356e",
+    "version_modelo": "0ba1c30f5af2",
     "resultados": [
       {
         "concurrencia": 1,
         "peticiones": 300,
         "latencia_cliente_ms": {
-          "p50": 30.34,
-          "p95": 65.24,
-          "p99": 76.33,
-          "max": 83.34
+          "p50": 39.57,
+          "p95": 74.81,
+          "p99": 87.2,
+          "max": 99.97
         },
         "tiempo_servidor_ms": {
-          "p50": 12.5,
-          "p95": 14.18
+          "p50": 13.66,
+          "p95": 16.99
         },
-        "throughput_pet_s": 26.3,
-        "exactitud_flujo_completo": 0.8233
+        "throughput_pet_s": 23.3,
+        "exactitud_flujo_completo": 0.87
       },
       {
         "concurrencia": 4,
         "peticiones": 300,
         "latencia_cliente_ms": {
-          "p50": 37.41,
-          "p95": 74.15,
-          "p99": 82.08,
-          "max": 103.96
+          "p50": 40.4,
+          "p95": 77.08,
+          "p99": 85.23,
+          "max": 99.87
         },
         "tiempo_servidor_ms": {
-          "p50": 15.73,
-          "p95": 21.37
+          "p50": 16.87,
+          "p95": 24.07
         },
-        "throughput_pet_s": 88.5,
-        "exactitud_flujo_completo": 0.8233
+        "throughput_pet_s": 84.6,
+        "exactitud_flujo_completo": 0.87
       },
       {
         "concurrencia": 8,
         "peticiones": 300,
         "latencia_cliente_ms": {
-          "p50": 82.54,
-          "p95": 125.41,
-          "p99": 163.49,
-          "max": 183.82
+          "p50": 90.36,
+          "p95": 126.81,
+          "p99": 153.26,
+          "max": 174.23
         },
         "tiempo_servidor_ms": {
-          "p50": 29.81,
-          "p95": 60.82
+          "p50": 33.09,
+          "p95": 62.56
         },
-        "throughput_pet_s": 92.1,
-        "exactitud_flujo_completo": 0.8233
+        "throughput_pet_s": 87.2,
+        "exactitud_flujo_completo": 0.87
       }
     ]
   }

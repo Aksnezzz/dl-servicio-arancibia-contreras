@@ -63,17 +63,25 @@ Detalle en `reports/benchmark_http.json` y `reports/servicio.json`.
 
 | Métrica | Valor | Criterio |
 |---|---|---|
-| Latencia p50 / p95 / p99, 1 cliente | 30 / 65 / 76 ms | CA3: p95 < 200 ms ✔ |
-| Latencia p95 con 4 / 8 clientes | 74 / 125 ms | — |
-| Throughput con 1 / 4 / 8 clientes | 26 / 89 / 92 pet/s | — |
-| RAM del contenedor (reposo / máx. bajo carga) | 57 / 91 MB | CA4: ≤ 1 GB ✔ |
+| Latencia p50 / p95 / p99, 1 cliente | 40 / 75 / 87 ms | CA3: p95 < 200 ms ✔ |
+| Latencia p95 con 4 / 8 clientes | 77 / 127 ms | — |
+| Throughput con 1 / 4 / 8 clientes | 23 / 85 / 87 pet/s | — |
+| RAM del contenedor (reposo / tras la carga) | 64 / 108 MB | CA4: ≤ 1 GB ✔ |
 | `docker run` → `/health` 200 | 1,6 s | CA5: < 10 s ✔ |
+| Exactitud con fotos sintéticas por el flujo completo | 0,87 | — |
 | Tamaño de la imagen Docker | 493 MB | R7: < 600 MB ✔ |
 
 **Ajuste de hilos de ONNX Runtime.** Con la configuración por defecto, ONNX Runtime crea un hilo por núcleo del
 *host* (16) y los deja en espera activa; dentro de un contenedor limitado a 2 CPU eso agota la cuota y Linux
 frena el proceso. Fijar 1 hilo y desactivar el *spinning* (`app/main.py`) bajó la latencia p50 de **99 a 30 ms**
-y subió el throughput con 8 clientes de **24 a 92 pet/s**.
+y subió el throughput con 8 clientes de **24 a 92 pet/s** (medido con el modelo anterior; ver `reports/servicio.json`).
+
+**Cuantización portable entre CPUs.** El primer modelo INT8 (pesos int8, U8S8) daba 0,92 en el subconjunto de CI en
+una CPU con VNNI y **0,86 en los runners de GitHub Actions** (sin VNNI): el CI lo detectó y bloqueó la publicación.
+La causa es que el kernel U8S8 de ONNX Runtime satura sus sumas de 16 bits en CPUs solo AVX2. Se reprodujo en local
+emulando una CPU Haswell con QEMU (`scripts/eval_cpu.py`) y se compararon 5 variantes (`reports/cuantizacion.json`).
+Se eligió **pesos uint8 (U8U8) con la primera convolución y la capa final en FP32**: 0,92 en ambas CPUs, a cambio de
+~0,4 ms más de inferencia.
 
 ## Problema
 
@@ -88,7 +96,8 @@ ordenar su catálogo. Requisito del cliente: < 300 ms por petición en CPU con �
 - **Particiones** (`reports/particion.json`): 12.000 imágenes de entrenamiento y 5.000 de validación, ambas
   del set de entrenamiento oficial, y las 10.000 de prueba oficial.
 - **Entrenamiento:** 2 épocas, AdamW + OneCycle (lr 1e-3), label smoothing 0,1, volteo horizontal, semilla 42. Toma ~4 min en 2 vCPU.
-- **Optimización:** exportación a ONNX y cuantización estática INT8 por canal (QDQ), calibrada con 300 imágenes de entrenamiento.
+- **Optimización:** exportación a ONNX y cuantización estática INT8 por canal (QDQ, U8U8; primera convolución y capa
+  final en FP32), calibrada con 300 imágenes de entrenamiento.
 
 ## Resultados (contenedor Docker `--memory=4g --cpus=2`, Intel Xeon 2,1 GHz con AVX-512 VNNI)
 
@@ -97,9 +106,9 @@ se recorta la prenda, se lleva a 28×28 → 96×96×3 y se infiere. Se usaron 30
 
 | Métrica | PyTorch FP32 | ONNX FP32 | ONNX INT8 |
 |---|---|---|---|
-| Exactitud / F1 macro en prueba (10.000) | 0,919 / 0,919 | 0,919 / 0,919 | 0,911 / 0,912 |
-| Exactitud en validación (5.000) | 0,918 | 0,918 | 0,914 |
-| Tamaño del artefacto | 9,19 MB | 8,92 MB | 2,61 MB |
+| Exactitud / F1 macro en prueba (10.000) | 0,918 / 0,918 | 0,918 / 0,918 | 0,913 / 0,913 |
+| Exactitud en validación (5.000) | 0,927 | 0,927 | 0,921 |
+| Tamaño del artefacto | 9,19 MB | 8,92 MB | 2,65 MB |
 | **Foto JPEG: latencia total p50 / p95** | **33,8 / 42,4 ms** | **26,1 / 32,0 ms** | **25,1 / 30,4 ms** |
 | ↳ decodificación y adaptación de la foto (p50) | 24,7 ms | 24,4 ms | 24,0 ms |
 | ↳ preprocesamiento 96×96×3 (p50) | 0,13 ms | 0,14 ms | 0,12 ms |
@@ -108,6 +117,10 @@ se recorta la prenda, se lleva a 28×28 → 96×96×3 y se infiere. Se usaron 30
 | Throughput (foto / solo inferencia) | 29 / 158 pet/s | 37 / 874 pet/s | 39 / 1.403 pet/s |
 | RAM del proceso (RSS) | 813 MB | 139 MB | 130 MB |
 | Arranque del proceso (importar + cargar + 1.ª predicción) | 3.095 ms | 244 ms | 216 ms |
+
+Las exactitudes corresponden al modelo reentrenado el 02-12 (PyTorch 2.15, misma semilla y particiones). Los tiempos
+por etapa se midieron con el primer modelo (misma arquitectura); con la cuantización U8U8 actual la inferencia INT8
+sube de ~0,7 a ~1,2 ms (`reports/cuantizacion.json`).
 
 Las fotos de `scripts/make_test_jpegs.py` son **sintéticas**: sirven para medir tiempos, no exactitud.
 La decodificación del JPEG ocupa ~95 % del tiempo total. Con `Image.draft()` baja de 61 a 23,5 ms.
@@ -170,6 +183,7 @@ model/model_int8.onnx        # artefacto optimizado (2,6 MB)
 app/main.py                  # API FastAPI: /health, /predict, log de tiempos
 deploy/                      # user-data y scripts para EC2 (Learner Lab)
 scripts/benchmark_http.py    # latencia p50/p95/p99 y throughput del servicio vía HTTP
+scripts/eval_cpu.py          # exactitud del ONNX en el subconjunto de CI (para comparar CPUs con QEMU)
 tests/test_api.py            # pruebas unitarias de la API
 tests/test_model_quality.py  # datos + modelo: falla si la exactitud < 0,87
 Dockerfile                   # imagen de inferencia (python:3.12-slim, sin PyTorch, usuario no root)

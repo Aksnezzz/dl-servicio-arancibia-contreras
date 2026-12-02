@@ -1,20 +1,69 @@
 {
   "descripcion": "Mediciones del servicio en Docker (--memory=4g --cpus=2), PC del equipo con Docker Desktop (WSL2, 16 nucleos logicos visibles). Cliente: scripts/benchmark_http.py, fotos JPEG 3000x3000 (~1,1 MB), 300 peticiones tras 20 de calentamiento.",
   "imagen_docker_mb": 493,
-  "arranque_docker_run_a_health_ms": 1564,
-  "carga_modelo_ms": 94,
-  "ram_contenedor_mb": {"reposo": 56.8, "bajo_carga": 58.7, "maximo_observado": 91.0},
-  "ajuste_hilos_onnx_runtime": {
-    "antes": {"config": "intra_op_num_threads=0 (16 hilos), spinning activo",
-              "latencia_cliente_ms_c1": {"p50": 98.89, "p95": 112.86},
-              "throughput_pet_s": {"c1": 10.2, "c4": 23.4, "c8": 24.0},
-              "uso_cpu_contenedor_pct": 201},
-    "despues": {"config": "intra_op_num_threads=1, inter_op=1, spinning desactivado",
-                "latencia_cliente_ms_c1": {"p50": 30.34, "p95": 65.24},
-                "throughput_pet_s": {"c1": 26.3, "c4": 88.5, "c8": 92.1},
-                "uso_cpu_contenedor_pct": 45},
-    "prueba_en_proceso_80_fotos": {"antes_p50_ms": 96.0, "despues_p50_ms": 19.0}
+  "arranque_docker_run_a_health_ms": 1552,
+  "carga_modelo_ms": 33.5,
+  "ram_contenedor_mb": {
+    "reposo": 63.5,
+    "tras_carga": 107.5
   },
-  "exactitud_flujo_completo_fotos_sinteticas": 0.8233,
-  "nota_exactitud": "Las fotos sinteticas se construyen desde el subconjunto de validacion (exactitud 0,92 sobre los 28x28 originales). La caida a 0,82 la produce el recorte y reescalado de la foto (app/preprocessing.py)."
+  "ajuste_hilos_onnx_runtime": {
+    "antes": {
+      "config": "intra_op_num_threads=0 (16 hilos), spinning activo",
+      "latencia_cliente_ms_c1": {
+        "p50": 98.89,
+        "p95": 112.86
+      },
+      "throughput_pet_s": {
+        "c1": 10.2,
+        "c4": 23.4,
+        "c8": 24.0
+      },
+      "uso_cpu_contenedor_pct": 201
+    },
+    "despues": {
+      "config": "intra_op_num_threads=1, inter_op=1, spinning desactivado",
+      "latencia_cliente_ms_c1": {
+        "p50": 30.34,
+        "p95": 65.24
+      },
+      "throughput_pet_s": {
+        "c1": 26.3,
+        "c4": 88.5,
+        "c8": 92.1
+      },
+      "uso_cpu_contenedor_pct": 45
+    },
+    "prueba_en_proceso_80_fotos": {
+      "antes_p50_ms": 96.0,
+      "despues_p50_ms": 19.0
+    }
+  },
+  "exactitud_flujo_completo_fotos_sinteticas": 0.87,
+  "nota_exactitud": "Fotos sinteticas construidas desde el subconjunto de validacion (exactitud 0,92 sobre los 28x28 originales). La caida a 0,87 la produce el recorte y reescalado de la foto (app/preprocessing.py). Con el modelo anterior era 0,82.",
+  "modelo": {
+    "version_sha": "0ba1c30f5af2",
+    "cuantizacion": "QDQ U8U8 por canal, 1a conv y Gemm en FP32 (ver reports/cuantizacion.json)"
+  },
+  "latencia_http_modelo_actual": {
+    "c1": {
+      "p50": 39.57,
+      "p95": 74.81,
+      "p99": 87.2
+    },
+    "c4": {
+      "p50": 40.4,
+      "p95": 77.08
+    },
+    "c8": {
+      "p50": 90.36,
+      "p95": 126.81
+    },
+    "throughput_pet_s": {
+      "c1": 23.3,
+      "c4": 84.6,
+      "c8": 87.2
+    },
+    "nota": "Medido con el PC con otros contenedores activos; el modelo anterior medido en la misma sesion dio p50 35,5 / p95 64,9 ms."
+  }
 }
