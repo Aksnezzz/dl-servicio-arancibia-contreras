@@ -65,5 +65,42 @@
       "c8": 87.2
     },
     "nota": "Medido con el PC con otros contenedores activos; el modelo anterior medido en la misma sesion dio p50 35,5 / p95 64,9 ms."
+  },
+  "ec2": {
+    "fecha": "2026-12-03",
+    "region": "us-east-1",
+    "instancia": "t3.medium (2 vCPU, 4 GB)",
+    "ami": "Amazon Linux 2023 (ami-0ba6f88277b01a779)",
+    "despliegue_desde_cero_s": {
+      "run_instances_a_servicio_listo": 112,
+      "detalle": "lanzamiento 12:51:20Z; dnf install docker git 7-74 s; git clone 74 s; docker build 74-105 s; docker run y /health 200 a los 107 s de arranque (SERVICIO_LISTO 12:53:12Z)"
+    },
+    "tiempo_servidor_ms_foto_3000px": {
+      "p50": 19.84,
+      "p95": 21.4
+    },
+    "tiempo_servidor_ms_foto_800px": {
+      "p50": 6.36,
+      "p95": 6.89
+    },
+    "latencia_cliente_desde_chile_ms": {
+      "foto_3000px_1_1MB": {
+        "p50": 2785.67,
+        "p95": 3156.05
+      },
+      "foto_800px_90KB": {
+        "p50": 451.96,
+        "p95": 514.99
+      },
+      "health": {
+        "p50": 288
+      }
+    },
+    "exactitud_flujo_completo_fotos_sinteticas": {
+      "3000px": 0.86,
+      "800px": 0.85
+    },
+    "nota": "La latencia del cliente la domina la red: subida de ~3,6 Mbit/s y ~285 ms de ida y vuelta Chile -> us-east-1 (el Learner Lab no permite sa-east-1). El tiempo en el servidor (decodificacion + inferencia en el hardware del cliente) cumple CA3 con amplio margen.",
+    "security_group": "solo tcp/8000 desde las IPs /32 de quien despliega (sin SSH). El proveedor del equipo envia el HTTP por un proxy transparente con otra IP de salida; deploy/desplegar_ec2.sh y deploy/autorizar_ip.sh autorizan ambas."
   }
 }

@@ -56,5 +56,89 @@
         "exactitud_flujo_completo": 0.87
       }
     ]
+  },
+  "ec2_t3medium_desde_chile": {
+    "url": "http://52.91.51.79:8000",
+    "tag": "ec2_t3medium_desde_chile",
+    "fecha": "2026-12-03 10:52",
+    "foto_mb_promedio": 1.13,
+    "modelo": "model_int8.onnx",
+    "version_modelo": "0ba1c30f5af2",
+    "resultados": [
+      {
+        "concurrencia": 1,
+        "peticiones": 100,
+        "latencia_cliente_ms": {
+          "p50": 2785.67,
+          "p95": 3156.05,
+          "p99": 3245.37,
+          "max": 3357.75
+        },
+        "tiempo_servidor_ms": {
+          "p50": 19.84,
+          "p95": 21.4
+        },
+        "throughput_pet_s": 0.4,
+        "exactitud_flujo_completo": 0.86
+      },
+      {
+        "concurrencia": 4,
+        "peticiones": 100,
+        "latencia_cliente_ms": {
+          "p50": 2773.91,
+          "p95": 3210.9,
+          "p99": 3303.8,
+          "max": 3480.45
+        },
+        "tiempo_servidor_ms": {
+          "p50": 20.4,
+          "p95": 30.89
+        },
+        "throughput_pet_s": 1.4,
+        "exactitud_flujo_completo": 0.86
+      }
+    ]
+  },
+  "ec2_t3medium_foto_800px": {
+    "url": "http://52.91.51.79:8000",
+    "tag": "ec2_t3medium_foto_800px",
+    "fecha": "2026-12-03 11:00",
+    "foto_mb_promedio": 0.09,
+    "modelo": "model_int8.onnx",
+    "version_modelo": "0ba1c30f5af2",
+    "resultados": [
+      {
+        "concurrencia": 1,
+        "peticiones": 60,
+        "latencia_cliente_ms": {
+          "p50": 451.96,
+          "p95": 514.99,
+          "p99": 586.19,
+          "max": 636.83
+        },
+        "tiempo_servidor_ms": {
+          "p50": 6.36,
+          "p95": 6.89
+        },
+        "throughput_pet_s": 2.2,
+        "exactitud_flujo_completo": 0.85
+      },
+      {
+        "concurrencia": 4,
+        "peticiones": 60,
+        "latencia_cliente_ms": {
+          "p50": 440.11,
+          "p95": 483.49,
+          "p99": 881.45,
+          "max": 885.99
+        },
+        "tiempo_servidor_ms": {
+          "p50": 6.42,
+          "p95": 13.05
+        },
+        "throughput_pet_s": 8.5,
+        "exactitud_flujo_completo": 0.85
+      }
+    ]
   }
 }

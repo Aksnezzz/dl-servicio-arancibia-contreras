@@ -9,3 +9,4 @@ model/*.pt
 .env
 .ruff_cache/
 deploy/.instancia
+deploy/.user-data.generado

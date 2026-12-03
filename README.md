@@ -44,6 +44,25 @@ Cada respuesta trae la cabecera `X-Process-Time-ms`.
 3. Al terminar: `bash deploy/terminar_ec2.sh`.
 
 Si la sesión expira, basta repetir el paso 1 y el 2: el servicio queda arriba desde cero en pocos minutos.
+Al cambiar de red (por ejemplo, el día de la defensa) no hace falta recrear nada: `bash deploy/autorizar_ip.sh`.
+
+**Medido en EC2 (03-12-2026, us-east-1, t3.medium):**
+
+| Métrica | Valor | Criterio |
+|---|---|---|
+| `run-instances` → servicio respondiendo (instala Docker, clona, construye, levanta) | **112 s** | CA6: < 10 min ✔ |
+| Tiempo en el servidor, foto 3000×3000 (1,1 MB), p50 / p95 | 19,8 / 21,4 ms | CA3: p95 < 200 ms ✔ |
+| Tiempo en el servidor, foto 800×800 (90 KB), p50 / p95 | 6,4 / 6,9 ms | — |
+| Latencia de punta a punta desde Chile, foto 800×800, p50 / p95 | 452 / 515 ms | depende de la red |
+| Latencia de punta a punta desde Chile, foto 1,1 MB, p50 | 2,8 s | depende de la red |
+
+La latencia vista por el cliente la domina la red, no el servicio: ~285 ms de ida y vuelta Chile → us-east-1
+(el Learner Lab no permite la región de São Paulo) más la subida de la foto (~3,6 Mbit/s en la conexión del
+equipo). Para la tienda conviene redimensionar la foto en el cliente antes de subirla (800 px bastan: el modelo
+trabaja en 28×28) o desplegar en `sa-east-1`. Detalle en `reports/servicio.json` y `reports/benchmark_http.json`.
+
+Nota de red: el proveedor del equipo envía el HTTP sin cifrar por un proxy transparente que sale a internet con
+otra IP; por eso los scripts autorizan la IP vista por HTTPS y la vista por HTTP (cada una /32).
 
 ### Integración continua (`.github/workflows/ci.yml`)
 
