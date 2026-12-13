@@ -31,7 +31,7 @@ def preprocess(images: np.ndarray, size: int = IMG_SIZE) -> np.ndarray:
     """(N,H,W) uint8 en escala de grises -> (N,3,size,size) float32 normalizado."""
     out = np.empty((len(images), 1, size, size), dtype=np.float32)
     for i, im in enumerate(images):
-        out[i, 0] = np.asarray(Image.fromarray(im).resize((size, size), Image.BILINEAR), dtype=np.float32)
+        out[i, 0] = np.asarray(Image.fromarray(im).resize((size, size), Image.NEAREST), dtype=np.float32)
     out = np.repeat(out / 255.0, 3, axis=1)
     return ((out - MEAN) / STD).astype(np.float32)
 
